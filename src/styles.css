@@ -560,6 +560,66 @@ meter {
   margin: 5px 0;
   font: 10px var(--mono);
 }
+.wind-panel h3 {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  margin: 18px 0 6px;
+  letter-spacing: 0.5px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wind-panel h3 button {
+  min-height: 26px;
+  padding: 3px 8px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.wind-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+}
+.wind-bases {
+  display: grid;
+  gap: 8px;
+}
+.wind-basis {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.02);
+}
+.wind-basis-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+}
+.wind-basis-head .mono {
+  color: var(--muted);
+  font-size: 10px;
+}
+.wind-range {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.wind-range label {
+  margin: 6px 0 0;
+}
+.wind-robust div dd,
+.wind-witness div dd {
+  white-space: nowrap;
+}
+.wind-segmented {
+  flex-wrap: wrap;
+}
+.wind-segmented button {
+  flex: 1 1 auto;
+}
 .radio-app {
   --base: #101a2d;
   --panel: #18243a;

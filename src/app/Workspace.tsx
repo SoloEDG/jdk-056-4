@@ -1,10 +1,19 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Formation } from "../shared/document";
 import { FormationPanel, initialFormations } from "../features/formations";
 import { PathPanel } from "../features/paths";
 import { makePlan, TimelinePanel } from "../features/timeline";
 import { checkPlan, SafetyPanel } from "../features/safety";
 import { PreviewPanel, ShowCanvas } from "../features/preview";
+import {
+  defaultWindConfig,
+  WindPanel,
+  type WindAnalysis,
+  type WindConfig,
+  type WindPreviewMode,
+} from "../features/wind";
+import type { WindRequest, WindResponse } from "../features/wind/ui/windWorker";
+
 export function Workspace() {
   const [formations, setFormations] = useState(initialFormations);
   const [active, setActive] = useState("heart");
@@ -16,11 +25,41 @@ export function Workspace() {
   const [running, setRunning] = useState(false);
   const [top, setTop] = useState(false);
   const [trails, setTrails] = useState(true);
+  const [windConfig, setWindConfig] = useState<WindConfig>(defaultWindConfig);
+  const [windMode, setWindMode] = useState<WindPreviewMode>("compensation");
+  const [showWind, setShowWind] = useState(true);
   const plan = useMemo(
     () => makePlan(formations, 40, maxSpeed, lift, bend),
     [formations, maxSpeed, lift, bend],
   );
   const conflicts = useMemo(() => checkPlan(plan, minimum), [plan, minimum]);
+
+  // 风场分析在 Web Worker 中运行（同一实现下 40 机×数百帧×多候选），不阻塞预览与滑块
+  const [wind, setWind] = useState<WindAnalysis | null>(null);
+  const [windBusy, setWindBusy] = useState(true);
+  const workerRef = useRef<Worker | null>(null);
+  const nonceRef = useRef(0);
+  useEffect(() => {
+    const worker = new Worker(new URL("../features/wind/ui/windWorker.ts", import.meta.url), {
+      type: "module",
+    });
+    workerRef.current = worker;
+    worker.onmessage = (event: MessageEvent<WindResponse>) => {
+      if (event.data.nonce === nonceRef.current) {
+        setWind(event.data.analysis);
+        setWindBusy(false);
+      }
+    };
+    return () => worker.terminate();
+  }, []);
+  useEffect(() => {
+    if (!workerRef.current) return;
+    const nonce = ++nonceRef.current;
+    setWindBusy(true);
+    const request: WindRequest = { plan, config: windConfig, nonce };
+    workerRef.current.postMessage(request);
+  }, [plan, windConfig]);
+
   useEffect(() => {
     if (!running) return;
     const timer = setInterval(() => setTime((value) => value + 0.08), 80);
@@ -51,7 +90,7 @@ export function Workspace() {
             星序 <span>无人机夜空编队设计器</span>
           </h1>
         </div>
-        <span className="mono">40 AIRCRAFT / 3D</span>
+        <span className="mono">40 AIRCRAFT / 3D / GUST-ROBUST</span>
       </header>
       <main className="drone-layout">
         <aside>
@@ -78,8 +117,20 @@ export function Workspace() {
             setTop={setTop}
             trails={trails}
             setTrails={setTrails}
+            windMode={windMode}
+            setWindMode={setWindMode}
+            showWind={showWind}
+            setShowWind={setShowWind}
           />
-          <ShowCanvas plan={plan} time={time} top={top} trails={trails} />
+          <ShowCanvas
+            plan={plan}
+            time={time}
+            top={top}
+            trails={trails}
+            wind={wind}
+            windMode={windMode}
+            showWind={showWind}
+          />
           <TimelinePanel
             plan={plan}
             time={time}
@@ -105,6 +156,14 @@ export function Workspace() {
               setMaxSpeed(nextSpeed);
               setRunning(false);
             }}
+          />
+          <WindPanel
+            config={windConfig}
+            change={setWindConfig}
+            analysis={wind}
+            plan={plan}
+            busy={windBusy}
+            seek={seek}
           />
         </aside>
       </main>

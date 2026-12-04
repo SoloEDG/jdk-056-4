@@ -6,7 +6,11 @@
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",
-    "build": "vite build"
+    "build": "vite build",
+    "verify:wind": "esbuild scripts/verify-wind.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/verify-wind.mjs && node node_modules/.cache/verify-wind.mjs",
+    "verify:worker": "esbuild scripts/verify-worker.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/verify-worker.mjs && node node_modules/.cache/verify-worker.mjs",
+    "verify:report": "esbuild scripts/verify-report.ts --bundle --platform=node --format=esm --outfile=node_modules/.cache/verify-report.mjs && node node_modules/.cache/verify-report.mjs",
+    "verify": "npm run verify:wind && npm run verify:worker && npm run verify:report"
   },
   "dependencies": {
     "react": "^19.2.0",
